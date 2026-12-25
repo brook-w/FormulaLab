@@ -1,6 +1,7 @@
 """Numeric table formula search. No external model, no eval, CPU only."""
 
 import argparse, json
+from itertools import combinations, combinations_with_replacement
 from pathlib import Path
 import numpy as np
 import pandas as pd
@@ -10,12 +11,14 @@ OUT = ROOT / "results"
 OUT.mkdir(exist_ok=True)
 
 
-def dictionary(X, names):
+def dictionary(X, names, nested=False):
     # Enumerate exactly the same columns before the split; individual transformations
     # depend only on the row. Validity, scaling, screening and fitting use train only.
     terms = {}
 
     def add(k, v):
+        if k in terms:
+            raise ValueError("ambiguous column names")
         terms[k] = v
 
     def div(x, y):
@@ -43,14 +46,24 @@ def dictionary(X, names):
                 add(f"({a}*ln({b}))", x * np.log(y))
                 if i < j:
                     add(f"(ln({a})*ln({b}))", np.log(x) * np.log(y))
-    if (
-        len(terms)
-        != quad
-        + len(names) * 4
-        + len(names) * (len(names) - 1) * 3
-        + len(names) * (len(names) - 1) // 2
-    ):
-        raise ValueError("ambiguous column names")
+        if nested:
+            if not 2 <= len(names) <= 6:
+                raise ValueError("nested mode needs 2 to 6 features")
+            sums, differences, products = [], [], []
+            for (a, x), (b, y) in combinations(zip(names, X.T), 2):
+                sums.append((f"({a}+{b})", x + y))
+                differences.append((f"({a}-{b})", x - y))
+                products.append((f"({a}*{b})", x * y))
+            pairs = sums + differences
+            for a, x in pairs:
+                for b, y in sums:
+                    if a != b:
+                        add(f"({a}/{b})", div(x, y))
+            for (a, x), (b, y) in combinations_with_replacement(pairs, 2):
+                add(f"({a}*{b})", x * y)
+            for (a, x), (b, y) in combinations(products, 2):
+                add(f"({a}+{b})", x + y)
+                add(f"({a}-{b})", x - y)
     return np.column_stack(list(terms.values())), list(terms), quad
 
 
@@ -145,12 +158,12 @@ def ridge(D, y, g, train, test, seed):
     return path(train, test)[:, i]
 
 
-def compare(X, y, names, g, test, seed=87):
+def compare(X, y, names, g, test, seed=87, *, nested=False):
     if set(g[test]).intersection(g[~test]):
         raise ValueError("groups overlap")
     if not np.isfinite(X).all() or not np.isfinite(y).all():
         raise ValueError("need finite data")
-    A, labels, quad = dictionary(X, names)
+    A, labels, quad = dictionary(X, names, nested=nested)
     train = ~test
     folds = []
     for mask in split_groups(g[train], seed, 4):
@@ -199,10 +212,17 @@ def main():
     p.add_argument("--target", required=True)
     p.add_argument("--features", nargs="+", required=True)
     p.add_argument("--group")
+    p.add_argument(
+        "--nested",
+        action="store_true",
+        help="include paired sums, products and ratios (2 to 6 inputs)",
+    )
     p.add_argument("--seed", type=int, default=87)
     opts = p.parse_args()
     if not 1 <= len(set(opts.features)) == len(opts.features) <= 15:
         p.error("choose 1 to 15 distinct columns")
+    if opts.nested and not 2 <= len(opts.features) <= 6:
+        p.error("nested mode needs 2 to 6 features")
     if opts.target in opts.features or opts.group == opts.target:
         p.error("target leakage")
     d = pd.read_csv(opts.csv)
@@ -216,6 +236,7 @@ def main():
         g,
         next(split_groups(g, opts.seed, 5)),
         opts.seed,
+        nested=opts.nested,
     )
     print(json.dumps(info, indent=2, ensure_ascii=False))
 
