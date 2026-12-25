@@ -1,0 +1,35 @@
+AlphaGPT features/ops 6 12 raw 10/18/28 [10.0, 18.0, 28.0] reversed then restored [10.0, 18.0, 28.0] nonzero first 499 of 500 499
+AlphaGPT JUMP at 14 before/after changing only point 29 2.2946486473083496 0.0
+AlphaMaster features/ops 65 62 raw 10/18/28 [0.0, 1.0, 1.267500400543213] reversed then restored [-1.176964521408081, -1.0, 0.0] nonzero first 499 of 500 0
+AlphaMaster JUMP at 14 before/after changing only point 29 2.5458199977874756 2.5458199977874756
+exhaustive best [0.99990991 0.00598865 1.        ]
+uniform 0 407 1
+uniform 1 399 0
+uniform 2 411 1
+uniform 3 400 0
+uniform 4 403 1
+uniform 5 410 1
+uniform 6 398 1
+uniform 7 409 1
+uniform 8 409 1
+uniform 9 402 0
+AlphaGPT 0 292 1
+AlphaGPT 1 343 1
+AlphaGPT 2 246 0
+AlphaGPT 3 252 1
+AlphaGPT 4 279 1
+AlphaGPT 5 309 0
+AlphaGPT 6 279 1
+AlphaGPT 7 277 1
+AlphaGPT 8 274 1
+AlphaGPT 9 296 0
+AlphaMaster 0 191 1
+AlphaMaster 1 122 1
+AlphaMaster 2 90 0
+AlphaMaster 3 150 1
+AlphaMaster 4 189 1
+AlphaMaster 5 100 0
+AlphaMaster 6 135 0
+AlphaMaster 7 104 0
+AlphaMaster 8 140 1
+AlphaMaster 9 165 1
